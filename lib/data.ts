@@ -117,6 +117,7 @@ export type AlertRule = {
   category: "market" | "forecast" | "data" | "model";
   scope: "country" | "platform";
   value_expression: string;
+  metric: string | null; // certified metric the rule tests (ADR 0014); null for non-metric inputs
   unit: string;
   levels: { severity: "high" | "medium"; when: string }[];
   message: string;
@@ -229,6 +230,10 @@ export async function loadDecisions(runId: string) {
     get<Play>(`food_price_play?select=rule_id,role_id,question,data,kpi,horizon,exposure&${run(runId)}`),
   ]);
   return { rules, alerts, roles, plays };
+}
+
+export async function loadRules(runId: string) {
+  return get<AlertRule>(`food_price_alert_rule?select=*&${run(runId)}&order=sort_order`);
 }
 
 export async function loadArtifacts(runId: string): Promise<Artifacts> {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Alert, AlertRule, Country, DiamondRow } from "@/lib/data";
 import { byUnit, pct, pp } from "@/lib/format";
+import { conditionText, thresholdsFor } from "@/lib/thresholds";
 import { useCountry } from "./useCountry";
 import { EuropeMap } from "./charts/EuropeMap";
 import { LineChart } from "./charts/LineChart";
@@ -55,6 +56,9 @@ export function Story({ countries, diamond, alerts, rules }: Props) {
   const shock = inRange.reduce<DiamondRow | null>((best, r) => (!best || Math.abs(r.producer_price_change_pct!) > Math.abs(best.producer_price_change_pct!) ? r : best), null);
   const after = shock ? at(shock.year + 1) : undefined;
   const latest = [...rows].reverse().find((r) => r.producer_price_change_pct !== null && r.consumer_food_price_change_pct !== null);
+
+  // alert thresholds on the farm-gate change, from the published rules (ADR 0014)
+  const farmThresholds = useMemo(() => thresholdsFor(rules, "producer_price_change_pct"), [rules]);
 
   // does the shelf follow the farm? correlation same year vs one year later
   const [lag, setLag] = useState(true);
@@ -258,9 +262,15 @@ export function Story({ countries, diamond, alerts, rules }: Props) {
               format={(v) => pct(v, 0)}
               zero={0}
               height={300}
+              thresholds={farmThresholds}
               onPick={(y) => trace({ iso3, year: y, metric: "consumer_food_price_change_pct" })}
               pickLabel="Click to trace the shelf change"
             />
+            {farmThresholds.length > 0 && (
+              <p className="small muted" style={{ marginTop: 6 }}>
+                Dashed lines: the farm-gate shock thresholds, drawn from the published alert rules, not set in this chart. They apply to the farm-gate line.
+              </p>
+            )}
           </div>
           <div>
             <h2>Does the shelf follow the farm?</h2>
@@ -304,6 +314,16 @@ export function Story({ countries, diamond, alerts, rules }: Props) {
           <div className="section-head">
             <h2>Across Europe</h2>
             <p className="prose">{mm.note} Pick a country on the map or in the ranking to tell its story above.</p>
+            {rules.some((r) => r.metric === metric) && (
+              <p className="small muted">
+                Alert thresholds on this metric:{" "}
+                {rules
+                  .filter((r) => r.metric === metric)
+                  .map((r) => `${r.label} (${r.levels.map((l) => `${l.severity} when ${conditionText(l.when, r.unit)}`).join(", ")})`)
+                  .join("; ")}
+                .
+              </p>
+            )}
           </div>
           <div className="controls">
             <div className="seg" role="group" aria-label="Metric">
@@ -347,7 +367,7 @@ export function Story({ countries, diamond, alerts, rules }: Props) {
           <Link className="btn" href={`/decisions?c=${iso3}`}>
             See what each team should do
           </Link>
-          <p className="prose">Alert rules are versioned code, evaluated in the pipeline after every refresh. Thresholds never live inside a chart.</p>
+          <p className="prose">Alert rules are versioned code, evaluated in the pipeline after every refresh. Thresholds never live inside a chart: the lines above are drawn from the same published rules.</p>
         </div>
         {signals.length === 0 ? (
           <p className="muted">No rule fired for {names[iso3]} in {latest?.year}.</p>

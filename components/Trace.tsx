@@ -3,8 +3,10 @@
 // step, from the value Eurostat published to the certified metric, with the contracts it passed
 // and the run that published it. Built only from published metadata, never hand-written.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Contract, DiamondRow, IndexRow, Metric, RunStats } from "@/lib/data";
+import type { AlertRule, Contract, DiamondRow, IndexRow, Metric, RunStats } from "@/lib/data";
 import { byUnit, plain, when } from "@/lib/format";
+import { conditionText, severityOf } from "@/lib/thresholds";
+import { Severity } from "./Severity";
 
 export type TraceBundle = {
   metrics: Metric[];
@@ -13,6 +15,7 @@ export type TraceBundle = {
   names: Record<string, string>;
   contracts: Record<string, Contract>;
   sql: Record<string, string>;
+  rules: AlertRule[];
   run: { run_id: string; published_at: string; git_sha: string | null; stats: RunStats | null } | null;
 };
 
@@ -90,6 +93,7 @@ function Drawer({ bundle, target, onClose }: { bundle: TraceBundle; target: Targ
   const years = needs.level ? [year] : [year - 1, year];
   const path = ["silver_price_observation", ...(series.length ? ["silver_price_index_chained"] : []), "gold_price_transmission", "diamond_country_year"];
   const contracts = path.filter((t) => bundle.contracts[t]);
+  const alertRules = bundle.rules.filter((r) => r.metric === metric);
   const rules = (t: string) => {
     const c = bundle.contracts[t];
     return c ? Object.values(c.columns).reduce((n, r) => n + (r.required ? 1 : 0) + (r.allowed ? 1 : 0) + (r.min !== undefined || r.max !== undefined ? 1 : 0), 1) : 0;
@@ -197,10 +201,33 @@ function Drawer({ bundle, target, onClose }: { bundle: TraceBundle; target: Targ
               {metric} = <b>{byUnit(value, m?.unit ?? "")}</b>
             </div>
             <p className="small muted" style={{ marginTop: 6 }}>
-              Status {m?.status}, owner {m?.owner}. One definition in <a href={`${REPO}/blob/main/metrics/metrics.yaml`}>metrics.yaml</a> generates this SQL column and the docs; the DAX measure for Fabric comes from the same file next.
+              Status {m?.status}, owner {m?.owner}. One definition in <a href={`${REPO}/blob/main/metrics/metrics.yaml`}>metrics.yaml</a> generates this SQL column, the docs and the DAX measure of the Fabric semantic model; after every load, CI checks that the model returns this same value.
             </p>
             <SqlFor bundle={bundle} tables={["diamond_country_year"]} />
           </li>
+          {alertRules.length > 0 && (
+            <li>
+              <h3>Alert rules on this metric</h3>
+              <p className="small muted">Thresholds live once, in versioned rules bound to the certified metric (ADR 0014). The pipeline, the semantic model and the data agent all read them.</p>
+              <ul className="small" style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem" }}>
+                {alertRules.map((r) => {
+                  const sev = severityOf(r, value);
+                  return (
+                    <li key={r.rule_id} style={{ marginBottom: 4 }}>
+                      <a href={`/decisions?c=${iso3}`}>{r.label}</a>: {r.levels.map((l) => `${l.severity} when ${conditionText(l.when, r.unit)}`).join(", ")}.{" "}
+                      {sev ? (
+                        <>
+                          This value is <Severity level={sev} />
+                        </>
+                      ) : (
+                        <span className="muted">This value does not fire it.</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          )}
           <li>
             <h3>Quality gates passed</h3>
             <p className="small muted">Each table is checked against its data contract right after it is built. A failure stops the run before anything is published.</p>

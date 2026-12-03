@@ -17,6 +17,8 @@ export type Series = {
   muted?: boolean;
 };
 
+export type ThresholdLine = { value: number; severity: "high" | "medium"; label: string };
+
 export type Band = { lower: Record<number, number>; upper: Record<number, number>; color: string; label: string };
 
 type Props = {
@@ -29,12 +31,13 @@ type Props = {
   zero?: number;
   shadeBefore?: number;
   marks?: { year: number; label: string }[];
+  thresholds?: ThresholdLine[];
   onPick?: (year: number) => void;
   pickLabel?: string;
   ariaLabel: string;
 };
 
-export function LineChart({ years, series, band, height = 340, format, yTitle, zero, shadeBefore, marks, onPick, pickLabel, ariaLabel }: Props) {
+export function LineChart({ years, series, band, height = 340, format, yTitle, zero, shadeBefore, marks, thresholds, onPick, pickLabel, ariaLabel }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const m = { top: 16, right: 96, bottom: 28, left: 48 };
@@ -46,6 +49,7 @@ export function LineChart({ years, series, band, height = 340, format, yTitle, z
     for (const s of series) for (const v of Object.values(s.values)) if (v !== null && v !== undefined) vals.push(v);
     if (band) vals.push(...Object.values(band.lower), ...Object.values(band.upper));
     if (zero !== undefined) vals.push(zero);
+    if (thresholds) vals.push(...thresholds.map((t) => t.value));
     const lo = Math.min(...vals), hi = Math.max(...vals);
     const pad = (hi - lo) * 0.06 || 1;
     const y = scaleLinear().domain([lo - pad, hi + pad]).range([ih, 0]).nice(6);
@@ -55,7 +59,7 @@ export function LineChart({ years, series, band, height = 340, format, yTitle, z
     const xTicks: number[] = [];
     for (let t = Math.ceil(years[0] / step) * step; t <= years[1]; t += step) xTicks.push(t);
     return { x, y, yTicks: y.ticks(6), xTicks };
-  }, [series, band, years, iw, ih, zero]);
+  }, [series, band, years, iw, ih, zero, thresholds]);
 
   const path = (s: Series) =>
     d3line<[number, number | null | undefined]>()
@@ -127,6 +131,23 @@ export function LineChart({ years, series, band, height = 340, format, yTitle, z
               <line y1={0} y2={ih} stroke="var(--rule-strong)" strokeDasharray="2 3" />
               <text y={10} x={5} className="tick">
                 {mk.label}
+              </text>
+            </g>
+          ))}
+          {thresholds?.map((t) => (
+            <g key={t.value} className="threshold">
+              <line
+                x1={0}
+                x2={iw}
+                y1={y(t.value)}
+                y2={y(t.value)}
+                stroke={`var(--${t.severity})`}
+                strokeDasharray="5 4"
+                strokeWidth={1.25}
+                opacity={0.8}
+              />
+              <text x={4} y={y(t.value)} dy={t.value >= 0 ? "-0.4em" : "1.1em"} className="tick" style={{ fill: `var(--${t.severity})` }}>
+                {t.severity} {format(t.value)}
               </text>
             </g>
           ))}
