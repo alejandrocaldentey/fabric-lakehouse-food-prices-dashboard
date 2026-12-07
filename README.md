@@ -4,6 +4,11 @@
 
 Live: **https://food-price-transmission-dashboard.vercel.app**
 
+> **Innovation series · Case 1 — Food price transmission on Microsoft Fabric.** Two repositories:
+> [fabric-lakehouse-food-prices](https://github.com/alejandrocaldentey/fabric-lakehouse-food-prices)
+> (pipeline, lakehouse, semantic model) and this one (public dashboard). Next case:
+> [dbt-iceberg-multi-engine](https://github.com/alejandrocaldentey/dbt-iceberg-multi-engine).
+
 This is the **serving and experience layer** of [fabric-lakehouse-food-prices](https://github.com/alejandrocaldentey/fabric-lakehouse-food-prices). It computes no definitions: every number is a certified metric, a backtested forecast or a fired alert published by the pipeline, and every number can be traced back to the value Eurostat published.
 
 | Page | What it answers |

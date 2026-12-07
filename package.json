@@ -1,5 +1,5 @@
 {
-  "name": "food-price-transmission-dashboard",
+  "name": "fabric-lakehouse-food-prices-dashboard",
   "version": "0.1.0",
   "private": true,
   "scripts": {

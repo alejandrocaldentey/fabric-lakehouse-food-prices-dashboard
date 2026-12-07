@@ -54,7 +54,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </span>
             <span>
               Data: Eurostat (apri_pi_outa, prc_hicp_aind) and World Bank, reused with attribution.{" "}
-              <a href={REPO}>Pipeline</a> and <a href="https://github.com/alejandrocaldentey/food-price-transmission-dashboard">dashboard</a> code on GitHub.
+              <a href={REPO}>Pipeline</a> and <a href="https://github.com/alejandrocaldentey/fabric-lakehouse-food-prices-dashboard">dashboard</a> code on GitHub.
             </span>
           </div>
         </footer>
